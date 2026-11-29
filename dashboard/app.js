@@ -48,9 +48,21 @@
     return '<div class="kpi"><b>' + big + '</b><span>' + esc(label) + '</span><small>' + esc(sub) + '</small></div>';
   }
 
-  document.getElementById("equation").textContent =
-    "log10(market cap) = " + v.ols_a.toFixed(4) + " + " + v.ols_b.toFixed(4) +
-    " · log10(TVL) + category fit      fitted value = 10^(a + b·log10(TVL) + category) × growth × maturity × token odds";
+  // Integrity strip: what was set aside, priced, never hidden. Every
+  // number here comes from the snapshot through meta.set_aside, computed
+  // by main.ts — the board ranks pre-token protocols only.
+  var sa = meta.set_aside;
+  var topFarm = rows[0];
+  document.getElementById("integrity-strip").innerHTML =
+    "<b>Integrity:</b> " + sa.count + " protocols that record a token set aside — " +
+    fmtUsd(sa.total_mcap_usd) + " priced in total, excluded from ranking. " +
+    "Top farm: <b>" + esc(topFarm.name) + "</b> at <b>" + fmtInt(topFarm.usd_per_hour) +
+    " / hour</b>.";
+
+  document.getElementById("equation").innerHTML =
+    '<span class="eq-line"><b>Fitted:</b> log10(market cap) = ' + v.ols_a.toFixed(4) + " + " + v.ols_b.toFixed(4) +
+    " · log10(TVL) + category fit</span>" +
+    '<span class="eq-line"><b>Fitted value:</b> 10^(a + b·log10(TVL) + category) × growth × maturity × token odds</span>';
 
   document.getElementById("validation").innerHTML =
     val("Leave-one-out", "MAE " + v.loo_mae.toFixed(3) + " vs naive " + v.loo_naive_mae.toFixed(3), "beats naive ×" + v.loo_multiple.toFixed(2)) +
@@ -110,7 +122,9 @@
   }).join("");
 
   // ---- filters + table -----------------------------------------------------
-  var state = { sort: "rank", dir: 1, cat: "", chain: "", minTvl: 0, q: "", farm: false, sel: null };
+  // Default sort is implied value, highest first — the same order as rank,
+  // so the rows do not move; only the indicator now says what the sort is.
+  var state = { sort: "implied_value_usd", dir: -1, cat: "", chain: "", minTvl: 0, q: "", farm: false, sel: null };
 
   var cats = [];
   var chains = [];
@@ -172,8 +186,22 @@
         '<td class="num">' + r.age_days + "d</td>" +
         '<td class="num">' + (r.model.odds * 100).toFixed(0) + "%</td>" +
         '<td class="num"><b>' + fmtUsd(r.implied_value_usd) + "</b></td>" +
-        '<td><span class="verdict v-' + r.verdict + '">' + r.verdict + "</span></td></tr>";
+        '<td><span class="verdict v-' + r.verdict + '">' + r.verdict + '</span><span class="sub">' +
+        fmtInt(r.usd_per_hour) + '/h</span></td></tr>';
     }).join("");
+    // Sort indicator on the active column, so "sortable" reads at a glance.
+    document.querySelectorAll("#board thead th[data-k]").forEach(function (th) {
+      var k = th.getAttribute("data-k");
+      var ind = th.querySelector(".sort-ind");
+      if (!ind) { ind = document.createElement("span"); ind.className = "sort-ind"; th.appendChild(ind); }
+      if (state.sort === k) {
+        ind.textContent = state.dir === 1 ? " ↑" : " ↓";
+        th.setAttribute("aria-sort", state.dir === 1 ? "ascending" : "descending");
+      } else {
+        ind.textContent = "";
+        th.removeAttribute("aria-sort");
+      }
+    });
   }
 
   document.querySelectorAll("#board thead th[data-k]").forEach(function (th) {
@@ -217,7 +245,8 @@
       "token status: records no token</p>" +
       '<div class="dgrid"><div><h4>Model breakdown</h4><table>' +
       "<tr><td>Fitted market cap from TVL</td><td>" + fmtInt(m.fitted_usd) + "</td></tr>" +
-      "<tr><td>Category fit (" + esc(m.cat || "pooled") + ", " + m.cat_n + " comps)</td><td>× " + m.cat_mult.toFixed(2) + "</td></tr>" +
+      "<tr><td>Category fit (" + esc(m.cat || "pooled") + ", " + m.cat_n + " comps" +
+      ((m.cat !== null && m.cat_n < 4) ? ", shrunk toward pooled" : "") + ")</td><td>× " + m.cat_mult.toFixed(2) + "</td></tr>" +
       "<tr><td>Growth multiplier (7d change)</td><td>× " + m.growth_mult.toFixed(2) + "</td></tr>" +
       "<tr><td>Maturity multiplier (age)</td><td>× " + m.maturity_mult.toFixed(2) + "</td></tr>" +
       "<tr><td>Token odds (logistic)</td><td>" + (m.odds * 100).toFixed(1) + "%</td></tr>" +
@@ -247,6 +276,13 @@
   render();
   if (shot === "detail") {
     showDetail(rows[0].slug);
+    // Shot staging only: give the page room below the footer so the detail
+    // panel can scroll flush to the viewport top instead of stopping
+    // mid-card (the panel sits near the bottom of the page). The spacer
+    // goes after the footer, so the footer stays visible under the panel.
+    var spacer = document.createElement("div");
+    spacer.style.height = "400px";
+    document.body.appendChild(spacer);
     document.getElementById("detail").scrollIntoView();
   } else if (shot === "filtered") {
     state.farm = true;
@@ -257,8 +293,8 @@
     document.getElementById("controls").scrollIntoView();
   } else if (shot === "board") {
     // Cover shot: stay at the top of the page so the first frame carries the
-    // masthead, the KPI strip, the judge note, the model box and the self-check
-    // above the start of the table — the proof, not just the rows.
+    // masthead, the KPI strip, the integrity strip, the filters and the
+    // start of the ranking table — the board first, the method below it.
     window.scrollTo(0, 0);
   }
   requestAnimationFrame(function () {

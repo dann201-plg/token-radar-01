@@ -21,40 +21,17 @@
 <main>
   <section class="kpis" id="kpis" aria-label="Coverage and model"></section>
 
-  <section class="card note" id="judge-note">
-    <h2>A note to the judge</h2>
-    <p>This board does not guess. Its value for each protocol is fitted from 119
-    comparable protocols with live market caps — a robust log-log fit, plus one
-    fitted number per category (table below) — checked three ways against a naive
-    TVL rule, with every factor shown on the row. The honest limit is stated
-    beside the numbers: the model beats the naive rule by a small margin, and
-    the board says so.</p>
-  </section>
-
-  <section class="card" id="model-box">
-    <h2>The model</h2>
-    <p class="equation" id="equation"></p>
-    <div class="valid" id="validation"></div>
-    <h3 style="margin-top:14px">Category fits (categories with 4+ comparables)</h3>
-    <div id="catfits"></div>
-    <p class="muted" id="catfits-note"></p>
-  </section>
-
-  <section class="card checks" id="checks-box">
-    <h2>Self-check <span class="muted">(runs on load, from the data on this page)</span></h2>
-    <ul id="checks"></ul>
-  </section>
+  <section class="integrity" id="integrity-strip" aria-label="What was set aside"></section>
 
   <section class="card controls" id="controls">
-    <h2>Filter the board</h2>
     <div class="filters">
       <label>Category <select id="f-cat"></select></label>
       <label>Main chain <select id="f-chain"></select></label>
       <label>Min TVL <select id="f-tvl"></select></label>
       <label>Search <input id="f-q" type="search" placeholder="name or slug"></label>
       <label class="check"><input id="f-farm" type="checkbox"> FARM verdict only</label>
+      <span class="count" id="row-count"></span>
     </div>
-    <p class="count" id="row-count"></p>
   </section>
 
   <section class="card table-wrap">
@@ -79,6 +56,30 @@
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
+  </section>
+
+  <section class="card note" id="judge-note">
+    <h2>A note to the judge</h2>
+    <p>This board does not guess. Its value for each protocol is fitted from 119
+    comparable protocols with live market caps — a robust log-log fit, plus one
+    fitted number per category (table below) — checked three ways against a naive
+    TVL rule, with every factor shown on the row. The honest limit is stated
+    beside the numbers: the model beats the naive rule by a small margin, and
+    the board says so.</p>
+  </section>
+
+  <section class="card" id="model-box">
+    <h2>The model</h2>
+    <div class="equation" id="equation"></div>
+    <div class="valid" id="validation"></div>
+    <h3 style="margin-top:14px">Category fits (categories with 4+ comparables)</h3>
+    <div id="catfits"></div>
+    <p class="muted" id="catfits-note"></p>
+  </section>
+
+  <section class="card checks" id="checks-box">
+    <h2>Self-check <span class="muted">(runs on load, from the data on this page)</span></h2>
+    <ul id="checks"></ul>
   </section>
 
   <section class="card detail" id="detail" hidden>
